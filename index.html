@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎲 Know your friends</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <style>
+        .bg-dark { background: radial-gradient(circle at top, #1e1b4b 0%, #020617 100%); }
+        .glass-card { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .player-active { border-color: #6366f1; background: rgba(99, 102, 241, 0.2); box-shadow: 0 0 15px rgba(99, 102, 241, 0.4); }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-dark text-slate-100 min-h-screen font-sans">
+
+<div id="app" class="max-w-2xl mx-auto p-4 md:p-8">
+    
+    <div v-if="step === 'setup'" class="animate__animated animate__fadeIn">
+        <div class="text-center mb-10">
+            <h1 class="text-5xl font-black mb-3 text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400">Know your friends</h1>
+            <p class="text-slate-400 font-mono text-sm tracking-widest uppercase">+170 QUESTIONS CHARGÉES</p>
+        </div>
+
+        <div class="glass-card p-6 rounded-3xl shadow-2xl border-t border-white/10">
+            <div class="flex gap-2 mb-8">
+                <input v-model="newPlayerName" @keyup.enter="addPlayer" type="text" placeholder="Entrez un pseudo..." 
+                       class="flex-1 bg-slate-900/50 border border-slate-700 rounded-xl px-5 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all">
+                <button @click="addPlayer" class="bg-purple-600 hover:bg-purple-500 px-6 py-3 rounded-xl font-bold transition-all active:scale-95">Ajouter</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 mb-8 max-h-64 overflow-y-auto pr-2">
+                <div v-for="(name, index) in players" :key="index" class="flex justify-between items-center bg-slate-800/40 p-3 rounded-xl border border-white/5 animate__animated animate__zoomIn">
+                    <span class="truncate font-bold"><span class="text-purple-400 mr-2">#{{ index + 1 }}</span> {{ name }}</span>
+                    <button @click="removePlayer(index)" class="text-slate-500 hover:text-red-400 transition ml-2">✕</button>
+                </div>
+            </div>
+
+            <button v-if="players.length >= 1" @click="startGame" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 py-5 rounded-2xl font-black uppercase tracking-widest hover:brightness-110 shadow-lg transition-all transform active:scale-95">
+                Lancer la session 🚀
+            </button>
+        </div>
+    </div>
+
+    <div v-if="step === 'game'" class="animate__animated animate__fadeIn">
+        <div class="flex justify-between items-center mb-8">
+            <button @click="step = 'setup'" class="text-slate-500 hover:text-white transition-all text-sm flex items-center bg-slate-800/50 px-4 py-2 rounded-lg border border-white/5">
+                <span class="mr-2">⚙️</span> Gérer les profils
+            </button>
+            <div class="text-right">
+                <p class="text-[10px] text-slate-500 uppercase tracking-tighter">Mode</p>
+                <p class="text-xs font-bold text-purple-400">CHACUN SON TOUR</p>
+            </div>
+        </div>
+
+        <div class="glass-card p-10 rounded-[2.5rem] shadow-2xl text-center relative border-b-4 border-purple-600">
+            <div class="mb-6">
+                <span class="bg-indigo-500/20 text-indigo-300 px-5 py-1.5 rounded-full text-xs font-black tracking-widest uppercase border border-indigo-500/30">
+                    {{ currentCategory }}
+                </span>
+            </div>
+
+            <div class="mb-10">
+                <p class="text-slate-400 text-xs uppercase tracking-[0.3em] mb-2">C'est au tour de :</p>
+                <h2 class="text-5xl font-black text-white tracking-tight drop-shadow-2xl">
+                    {{ players[currentPlayerIndex] }}
+                </h2>
+            </div>
+
+            <div class="min-h-[160px] flex items-center justify-center mb-10 p-6 bg-black/20 rounded-2xl border border-white/5 shadow-inner">
+                <p class="text-2xl md:text-3xl font-medium leading-relaxed text-indigo-50 italic animate__animated animate__fadeIn">
+                    "{{ currentQuestion }}"
+                </p>
+            </div>
+
+            <button @click="nextTurn" class="w-full bg-white text-slate-900 py-6 rounded-2xl font-black uppercase hover:bg-purple-50 transition shadow-2xl active:scale-95 transform text-xl tracking-tighter">
+                Suivant : {{ nextPlayerName }} ➔
+            </button>
+        </div>
+
+        <div class="mt-12">
+            <div class="flex items-center justify-between mb-4 px-2">
+                <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">Rotation du groupe</span>
+                <span class="text-[10px] text-slate-600 font-mono">{{ currentPlayerIndex + 1 }} / {{ players.length }}</span>
+            </div>
+            <div class="flex gap-3 overflow-x-auto pb-4 px-2 scroll-smooth">
+                <div v-for="(name, index) in players" :key="index" 
+                     :class="index === currentPlayerIndex ? 'player-active scale-110 opacity-100' : 'opacity-20 scale-90'"
+                     class="flex-shrink-0 px-6 py-3 rounded-2xl bg-slate-800 border border-slate-700 transition-all duration-500">
+                    <span class="font-black text-sm">{{ name }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, computed } = Vue;
+
+    createApp({
+        setup() {
+            const step = ref('setup');
+            const players = ref([]);
+            const newPlayerName = ref('');
+            const currentPlayerIndex = ref(0);
+            const currentQuestion = ref('');
+            const currentCategory = ref('');
+
+            const questionsData = [
+                { cat: "🌟 Rêves & Ambitions", qs: ["Ton plus grand rêve dans la vie ?", "Si tout était possible, tu ferais quoi demain ?", "Le métier que tu aurais aimé faire enfant ?", "Un truc que tu veux absolument accomplir avant de mourir ?", "Si tu pouvais changer de vie 1 an, tu choisis quoi ?", "Si tu gagnes 1 million demain, tu fais quoi en premier ?", "Tu préfères réussir ta vie pro ou perso ?", "C’est quoi pour toi “réussir sa vie” ?", "Tu veux vivre où plus tard ?", "Tu préfères stabilité ou aventure ?", "Ton objectif actuel le plus important ?", "Une chose que tu repousses depuis trop longtemps ?", "Tu préfères être connu ou riche ?", "Si tu pouvais être excellent dans un domaine, lequel ?", "Tu veux laisser quelle image de toi ?"] },
+                { cat: "💭 Personnalité", qs: ["Ton plus gros défaut ?", "Ta plus grande qualité ?", "Ce que les gens comprennent mal chez toi ?", "Ce qui t’énerve instantanément ?", "Un truc qui te rend vraiment heureux ?", "Tu penses avoir changé ces dernières années ? Comment ?", "Tu es plus logique ou émotionnel ?", "Tu fais confiance facilement ?", "Tu es plutôt introverti ou extraverti ?", "Ton pire trait de caractère ?", "Ton meilleur trait caché ?", "Tu préfères être aimé ou respecté ?", "Tu te connais bien toi-même ?", "Une chose que tu aimerais changer chez toi ?", "Tu te compares souvent aux autres ?", "Tu es fier de toi aujourd’hui ?"] },
+                { cat: "🎬 Culture & Goûts", qs: ["Ton film préféré de tous les temps ?", "Une série que tu pourrais revoir en boucle ?", "Le film qui t’a le plus marqué émotionnellement ?", "Une série sous-cotée que tout le monde devrait voir ?", "Ton genre de film préféré ?", "Un film que tu détestes mais que tout le monde adore ?", "Une musique qui te représente vraiment ?", "Ton artiste préféré actuellement ?", "Une chanson qui te rend nostalgique ?", "Tu écoutes quoi quand t’es triste ?", "Un film ou une série qui t’a changé ?", "Ton personnage fictif préféré ?", "Tu préfères film ou série ?", "Netflix ou cinéma ?", "Un film que tu n’as jamais vu mais que tout le monde connaît ?", "La dernière série que tu as binge-watch ?", "Un film que tu pourrais montrer à quelqu’un pour te décrire ?", "Ton plaisir coupable niveau musique ou série ?", "Un univers (Harry Potter, Marvel, etc.) dans lequel tu aimerais vivre ?", "Tu préfères regarder seul ou accompagné ?"] },
+                { cat: "😂 Fun / Léger", qs: ["Le truc le plus gênant qui t’est arrivé ?", "Une habitude bizarre que tu as ?", "Le pire date que t’as eu ?", "Si t’étais un animal ?", "Ton plaisir coupable ?", "Le truc le plus inutile que tu sais faire ?", "Ton pire fou rire ?", "Une situation où t’as été ridicule ?", "Si ta vie était un film, ce serait quoi ?", "Une chanson qui te représente ?", "Si tu devais manger un seul plat toute ta vie ?", "Ton pire achat ?", "Le truc le plus impulsif que t’as fait ?", "Tu parles tout seul parfois ?", "Ton talent caché ?", "Ton plus gros mensonge ?"] },
+                { cat: "❤️ Relations & Amour", qs: ["Ce que tu recherches chez quelqu’un ?", "Red flag immédiat ?", "Green flag ?", "Tu crois au coup de foudre ?", "Amour ou carrière ?", "Tu préfères aimer ou être aimé ?", "Jaloux(se) ou pas ?", "Ton langage de l’amour ?", "Tu pardonnes facilement ?", "Tu préfères relation stable ou passion ?", "Ton pire défaut en couple ?", "Ce qui te fait tomber amoureux ?", "Tu pourrais être ami avec ton ex ?", "Tu crois à l’amour éternel ?", "Une erreur que tu ne referais plus en amour ?", "Tu préfères être seul ou mal accompagné ?"] },
+                { cat: "🧠 Débats / Opinions", qs: ["Argent ou bonheur ?", "Vivre sans téléphone ou sans amis ?", "Très riche mais seul ou normal entouré ?", "Destin ou libre arbitre ?", "Job de rêve mal payé ou job chiant bien payé ?", "Est-ce que tout le monde mérite de réussir ?", "L’argent change les gens ?", "On peut être heureux sans amour ?", "Les gens peuvent vraiment changer ?", "Il vaut mieux regretter ou ne jamais essayer ?", "Le travail doit-il passer avant tout ?", "L’apparence compte beaucoup ?", "Les réseaux sociaux sont toxiques ?", "L’échec est nécessaire ?", "On doit toujours dire la vérité ?"] },
+                { cat: "🌍 Vie & Expériences", qs: ["Le meilleur moment de ta vie ?", "Le pire ?", "Un regret ?", "Un moment qui t’a changé ?", "Un souvenir que tu voudrais revivre ?", "Le prochain objectif important dans ta vie ?", "Ton plus beau voyage ?", "Un moment où t’as eu peur ?", "Une décision qui a tout changé ?", "Le truc le plus courageux que t’as fait ?", "Une erreur qui t’a appris beaucoup ?", "Ton plus grand échec ?", "Une chose que tu referais différemment ?", "Une période difficile que t’as traversée ?", "Une rencontre qui t’a marqué ?"] },
+                { cat: "🔥 Questions Profondes", qs: ["De quoi tu as le plus peur ?", "Qu’est-ce qui te rend fier de toi ?", "Est-ce que tu es heureux aujourd’hui ?", "Ta plus grande leçon de vie ?", "Qu’est-ce qui donne du sens à ta vie ?", "Si tu pouvais parler à ton toi du passé ?", "Ce qui te rend triste ?", "Ta plus grande insécurité ?", "Ce que tu caches aux autres ?", "Tu te sens libre ?", "Tu as peur de mourir ?", "Tu crois que la vie a un sens ?", "Tu te sens à ta place ?", "Tu regrettes des choix ?", "Qu’est-ce que tu veux vraiment au fond ?"] },
+                { cat: "😈 Questions Pièges", qs: ["Qui survivrait le moins longtemps sur une île ?", "Qui serait le meilleur parent ?", "Qui cache le plus de choses ?", "Qui pourrait devenir riche ?", "Qui disparaîtrait du jour au lendemain ?", "Qui est le plus dangereux si sous-estimé ?", "Qui ment le mieux ?", "Qui serait le pire en couple ?", "Qui est le plus fake ?", "Qui est le plus drôle ?", "Qui est le plus intelligent ?", "Qui est le plus susceptible ?", "Qui pourrait trahir ?", "Qui est le plus manipulateur ?", "Qui est le plus chanceux ?"] },
+                { cat: "🍻 Bonus Soirée", qs: ["Ton pire blackout ?", "Le truc le plus fou que t’as fait bourré ?", "Une soirée que t’oublieras jamais ?", "T’as déjà regretté un message ?", "Le pire message envoyé ?", "T’as déjà menti pour sortir ?", "Une fois où t’as abusé ?", "T’as déjà embrassé quelqu’un par erreur ?", "Le truc le plus honteux en soirée ?", "T’as déjà voulu disparaître après une soirée ?"] }
+            ];
+
+            const nextPlayerName = computed(() => {
+                if (players.value.length === 0) return 'Personne';
+                const nextIndex = (currentPlayerIndex.value + 1) % players.value.length;
+                return players.value[nextIndex];
+            });
+
+            const addPlayer = () => {
+                if (newPlayerName.value.trim()) {
+                    players.value.push(newPlayerName.value.trim());
+                    newPlayerName.value = '';
+                }
+            };
+
+            const removePlayer = (index) => {
+                players.value.splice(index, 1);
+            };
+
+            const startGame = () => {
+                currentPlayerIndex.value = 0;
+                step.value = 'game';
+                drawQuestion();
+            };
+
+            const drawQuestion = () => {
+                const categoryObj = questionsData[Math.floor(Math.random() * questionsData.length)];
+                currentCategory.value = categoryObj.cat;
+                currentQuestion.value = categoryObj.qs[Math.floor(Math.random() * categoryObj.qs.length)];
+            };
+
+            const nextTurn = () => {
+                currentPlayerIndex.value = (currentPlayerIndex.value + 1) % players.value.length;
+                drawQuestion();
+            };
+
+            return { 
+                step, players, newPlayerName, currentQuestion, 
+                currentCategory, currentPlayerIndex, nextPlayerName,
+                addPlayer, removePlayer, startGame, nextTurn 
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
