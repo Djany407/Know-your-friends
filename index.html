@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>🎲 Know your friends</title>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -11,86 +11,102 @@
         .bg-dark { background: radial-gradient(circle at top, #1e1b4b 0%, #020617 100%); }
         .glass-card { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
         .player-active { border-color: #6366f1; background: rgba(99, 102, 241, 0.2); box-shadow: 0 0 15px rgba(99, 102, 241, 0.4); }
-        ::-webkit-scrollbar { width: 6px; }
+        
+        /* Optimisation du défilement sans barre moche sur mobile */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        
+        /* Empêcher le zoom automatique sur iPhone lors du focus input */
+        input { font-size: 16px !important; }
     </style>
 </head>
-<body class="bg-dark text-slate-100 min-h-screen font-sans">
+<body class="bg-dark text-slate-100 min-h-screen font-sans selection:bg-purple-500 selection:text-white">
 
-<div id="app" class="max-w-2xl mx-auto p-4 md:p-8">
+<div id="app" class="max-w-2xl mx-auto px-4 py-6 md:py-12">
     
     <div v-if="step === 'setup'" class="animate__animated animate__fadeIn">
-        <div class="text-center mb-10">
-            <h1 class="text-5xl font-black mb-3 text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400">Know your friends</h1>
-            <p class="text-slate-400 font-mono text-sm tracking-widest uppercase">+170 QUESTIONS CHARGÉES</p>
+        <div class="text-center mb-8 md:mb-12">
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-black mb-3 text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400">
+                Know your friends
+            </h1>
+            <p class="text-slate-400 font-mono text-[10px] md:text-sm tracking-widest uppercase">
+                +170 QUESTIONS CHARGÉES
+            </p>
         </div>
 
-        <div class="glass-card p-6 rounded-3xl shadow-2xl border-t border-white/10">
-            <div class="flex gap-2 mb-8">
+        <div class="glass-card p-5 md:p-8 rounded-3xl shadow-2xl">
+            <div class="flex flex-col sm:flex-row gap-3 mb-6 md:mb-8">
                 <input v-model="newPlayerName" @keyup.enter="addPlayer" type="text" placeholder="Entrez un pseudo..." 
-                       class="flex-1 bg-slate-900/50 border border-slate-700 rounded-xl px-5 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all">
-                <button @click="addPlayer" class="bg-purple-600 hover:bg-purple-500 px-6 py-3 rounded-xl font-bold transition-all active:scale-95">Ajouter</button>
+                       class="flex-1 bg-slate-900/50 border border-slate-700 rounded-xl px-5 py-3.5 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all text-white">
+                <button @click="addPlayer" class="bg-purple-600 hover:bg-purple-500 px-6 py-3.5 rounded-xl font-bold transition-all active:scale-95 text-sm md:text-base">
+                    Ajouter
+                </button>
             </div>
 
-            <div class="grid grid-cols-2 gap-3 mb-8 max-h-64 overflow-y-auto pr-2">
+            <div class="grid grid-cols-1 xs:grid-cols-2 gap-2 mb-8 max-h-[40vh] overflow-y-auto pr-1">
                 <div v-for="(name, index) in players" :key="index" class="flex justify-between items-center bg-slate-800/40 p-3 rounded-xl border border-white/5 animate__animated animate__zoomIn">
-                    <span class="truncate font-bold"><span class="text-purple-400 mr-2">#{{ index + 1 }}</span> {{ name }}</span>
-                    <button @click="removePlayer(index)" class="text-slate-500 hover:text-red-400 transition ml-2">✕</button>
+                    <span class="truncate font-bold text-sm md:text-base">
+                        <span class="text-purple-400 mr-1">#{{ index + 1 }}</span> {{ name }}
+                    </span>
+                    <button @click="removePlayer(index)" class="text-slate-500 hover:text-red-400 transition-all p-1">✕</button>
                 </div>
             </div>
 
-            <button v-if="players.length >= 1" @click="startGame" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 py-5 rounded-2xl font-black uppercase tracking-widest hover:brightness-110 shadow-lg transition-all transform active:scale-95">
+            <button v-if="players.length >= 1" @click="startGame" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 py-4 md:py-5 rounded-2xl font-black uppercase tracking-widest hover:brightness-110 shadow-lg transition-all transform active:scale-95 text-sm md:text-base">
                 Lancer la session 🚀
             </button>
         </div>
     </div>
 
-    <div v-if="step === 'game'" class="animate__animated animate__fadeIn">
-        <div class="flex justify-between items-center mb-8">
-            <button @click="step = 'setup'" class="text-slate-500 hover:text-white transition-all text-sm flex items-center bg-slate-800/50 px-4 py-2 rounded-lg border border-white/5">
-                <span class="mr-2">⚙️</span> Gérer les profils
+    <div v-if="step === 'game'" class="animate__animated animate__fadeIn flex flex-col min-h-[80vh]">
+        <div class="flex justify-between items-center mb-6">
+            <button @click="step = 'setup'" class="text-slate-500 hover:text-white transition-all text-[11px] md:text-sm flex items-center bg-slate-800/50 px-3 py-1.5 md:px-4 md:py-2 rounded-lg border border-white/5">
+                <span class="mr-2">⚙️</span> Config.
             </button>
             <div class="text-right">
-                <p class="text-[10px] text-slate-500 uppercase tracking-tighter">Mode</p>
-                <p class="text-xs font-bold text-purple-400">CHACUN SON TOUR</p>
+                <p class="text-[9px] text-slate-500 uppercase tracking-tighter">Mode</p>
+                <p class="text-[11px] md:text-xs font-bold text-purple-400 uppercase">Chacun son tour</p>
             </div>
         </div>
 
-        <div class="glass-card p-10 rounded-[2.5rem] shadow-2xl text-center relative border-b-4 border-purple-600">
-            <div class="mb-6">
-                <span class="bg-indigo-500/20 text-indigo-300 px-5 py-1.5 rounded-full text-xs font-black tracking-widest uppercase border border-indigo-500/30">
+        <div class="glass-card p-6 md:p-10 rounded-[2rem] md:rounded-[2.5rem] shadow-2xl text-center relative border-b-4 border-purple-600 flex-1 flex flex-col justify-center">
+            <div class="mb-4">
+                <span class="bg-indigo-500/20 text-indigo-300 px-4 py-1.5 rounded-full text-[10px] md:text-xs font-black tracking-widest uppercase border border-indigo-500/30 inline-block">
                     {{ currentCategory }}
                 </span>
             </div>
 
-            <div class="mb-10">
-                <p class="text-slate-400 text-xs uppercase tracking-[0.3em] mb-2">C'est au tour de :</p>
-                <h2 class="text-5xl font-black text-white tracking-tight drop-shadow-2xl">
+            <div class="mb-6 md:mb-10">
+                <p class="text-slate-400 text-[10px] md:text-xs uppercase tracking-[0.3em] mb-2">C'est au tour de :</p>
+                <h2 class="text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tight break-words">
                     {{ players[currentPlayerIndex] }}
                 </h2>
             </div>
 
-            <div class="min-h-[160px] flex items-center justify-center mb-10 p-6 bg-black/20 rounded-2xl border border-white/5 shadow-inner">
-                <p class="text-2xl md:text-3xl font-medium leading-relaxed text-indigo-50 italic animate__animated animate__fadeIn">
+            <div class="min-h-[140px] md:min-h-[180px] flex items-center justify-center mb-6 md:mb-10 p-4 md:p-8 bg-black/20 rounded-2xl border border-white/5 shadow-inner">
+                <p class="text-xl md:text-3xl font-medium leading-relaxed text-indigo-50 italic animate__animated animate__fadeIn">
                     "{{ currentQuestion }}"
                 </p>
             </div>
 
-            <button @click="nextTurn" class="w-full bg-white text-slate-900 py-6 rounded-2xl font-black uppercase hover:bg-purple-50 transition shadow-2xl active:scale-95 transform text-xl tracking-tighter">
-                Suivant : {{ nextPlayerName }} ➔
+            <button @click="nextTurn" class="w-full bg-white text-slate-900 py-4 md:py-6 rounded-2xl font-black uppercase hover:bg-purple-50 transition shadow-2xl active:scale-95 transform text-lg md:text-xl tracking-tighter">
+                Suivant ➔
             </button>
         </div>
 
-        <div class="mt-12">
+        <div class="mt-8 md:mt-12">
             <div class="flex items-center justify-between mb-4 px-2">
-                <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">Rotation du groupe</span>
+                <span class="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-widest">Le groupe</span>
                 <span class="text-[10px] text-slate-600 font-mono">{{ currentPlayerIndex + 1 }} / {{ players.length }}</span>
             </div>
-            <div class="flex gap-3 overflow-x-auto pb-4 px-2 scroll-smooth">
+            <div class="flex gap-2 md:gap-3 overflow-x-auto pb-4 px-2 no-scrollbar scroll-smooth">
                 <div v-for="(name, index) in players" :key="index" 
-                     :class="index === currentPlayerIndex ? 'player-active scale-110 opacity-100' : 'opacity-20 scale-90'"
-                     class="flex-shrink-0 px-6 py-3 rounded-2xl bg-slate-800 border border-slate-700 transition-all duration-500">
-                    <span class="font-black text-sm">{{ name }}</span>
+                     :class="index === currentPlayerIndex ? 'player-active scale-105 opacity-100' : 'opacity-20 scale-95'"
+                     class="flex-shrink-0 px-4 py-2 md:px-6 md:py-3 rounded-xl md:rounded-2xl bg-slate-800 border border-slate-700 transition-all duration-500">
+                    <span class="font-black text-xs md:text-sm">{{ name }}</span>
                 </div>
             </div>
         </div>
@@ -122,12 +138,6 @@
                 { cat: "🍻 Bonus Soirée", qs: ["Ton pire blackout ?", "Le truc le plus fou que t’as fait bourré ?", "Une soirée que t’oublieras jamais ?", "T’as déjà regretté un message ?", "Le pire message envoyé ?", "T’as déjà menti pour sortir ?", "Une fois où t’as abusé ?", "T’as déjà embrassé quelqu’un par erreur ?", "Le truc le plus honteux en soirée ?", "T’as déjà voulu disparaître après une soirée ?"] }
             ];
 
-            const nextPlayerName = computed(() => {
-                if (players.value.length === 0) return 'Personne';
-                const nextIndex = (currentPlayerIndex.value + 1) % players.value.length;
-                return players.value[nextIndex];
-            });
-
             const addPlayer = () => {
                 if (newPlayerName.value.trim()) {
                     players.value.push(newPlayerName.value.trim());
@@ -158,7 +168,7 @@
 
             return { 
                 step, players, newPlayerName, currentQuestion, 
-                currentCategory, currentPlayerIndex, nextPlayerName,
+                currentCategory, currentPlayerIndex,
                 addPlayer, removePlayer, startGame, nextTurn 
             };
         }
